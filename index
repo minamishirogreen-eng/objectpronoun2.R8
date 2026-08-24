@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英語カード スロットマシン</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f4f6f8;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 25px;
+        }
+        .slot-machine {
+            display: flex;
+            gap: 20px;
+            background-color: #ffffff;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            align-items: flex-start;
+        }
+
+        /* 共通のリールコンテナ（セクション） */
+        .reel-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 200px;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+        }
+
+        /* --- 各セクション別の背景色 --- */
+        .subject-section {
+            background-color: #ff9f43; /* オレンジ */
+        }
+        .verb-section {
+            background-color: #48dbfb; /* 水色 */
+        }
+        .object-section {
+            background-color: #feca57; /* 黄色 */
+        }
+
+        .reel-label {
+            color: #2d3436;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            font-size: 15px;
+            letter-spacing: 1px;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+        }
+        .reel {
+            width: 200px;
+            height: 250px;
+            background-color: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 0 8px rgba(0,0,0,0.15);
+            border: 2px solid rgba(255,255,255,0.8);
+        }
+        .card-display {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+        }
+        .card-display img {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+        }
+        .placeholder {
+            color: #999;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            padding: 10px;
+        }
+        .controls {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+        }
+        .btn {
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #fff;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .spin-btn {
+            background-color: #ff4757;
+            box-shadow: 0 5px 15px rgba(255, 71, 87, 0.4);
+        }
+        .spin-btn:hover {
+            background-color: #ff6b81;
+            transform: translateY(-2px);
+        }
+        .stop-reel-btn {
+            margin-top: 12px;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #fff;
+            background-color: #222f3e;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.2s;
+        }
+        .stop-reel-btn:hover {
+            background-color: #576574;
+        }
+        .stop-all-btn {
+            background-color: #2f3640;
+            box-shadow: 0 5px 15px rgba(47, 54, 64, 0.4);
+        }
+        .stop-all-btn:hover {
+            background-color: #353b48;
+            transform: translateY(-2px);
+        }
+        .btn:disabled, .stop-reel-btn:disabled, .show-ans-btn:disabled {
+            background-color: #8395a7;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+            opacity: 0.7;
+        }
+
+        /* --- 答え表示エリア＆ボタン --- */
+        .answer-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            margin-top: 12px;
+        }
+        .show-ans-btn {
+            padding: 8px 10px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #fff;
+            background-color: #5f27cd;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 0.2s;
+        }
+        .show-ans-btn:hover {
+            background-color: #341f97;
+        }
+        .answer-display {
+            flex: 1;
+            box-sizing: border-box;
+            height: 40px;
+            background-color: #fff;
+            border: 2px solid #222f3e;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #ee5253;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <h1>ピクチャースロットマシン</h1>
+
+    <div class="slot-machine">
+        <!-- 主語リール（オレンジ背景） -->
+        <div class="reel-container subject-section">
+            <div class="reel-label">主語 (～は、～が)</div>
+            <div class="reel" id="subject-reel">
+                <div class="card-display" id="subject-display">
+                    <div class="placeholder">?</div>
+                </div>
+            </div>
+            <button class="stop-reel-btn" id="stop-btn-0" onclick="stopReel(0)" disabled>STOP</button>
+            <div class="answer-container">
+                <button class="show-ans-btn" id="subject-ans-btn" onclick="revealSubjectAnswer()" disabled>答えを表示</button>
+                <div class="answer-display" id="subject-answer">?</div>
+            </div>
+        </div>
+
+        <!-- 動詞リール（水色背景） -->
+        <div class="reel-container verb-section">
+            <div class="reel-label">動詞 (どうする)</div>
+            <div class="reel" id="verb-reel">
+                <div class="card-display" id="verb-display">
+                    <div class="placeholder">?</div>
+                </div>
+            </div>
+            <button class="stop-reel-btn" id="stop-btn-1" onclick="stopReel(1)" disabled>STOP</button>
+            <div class="answer-container">
+                <button class="show-ans-btn" id="verb-ans-btn" onclick="revealVerbAnswer()" disabled>答えを表示</button>
+                <div class="answer-display" id="verb-answer">?</div>
+            </div>
+        </div>
+
+        <!-- 目的語リール（黄色背景） -->
+        <div class="reel-container object-section">
+            <div class="reel-label">目的語 (～を、～に)</div>
+            <div class="reel" id="object-reel">
+                <div class="card-display" id="object-display">
+                    <div class="placeholder">?</div>
+                </div>
+            </div>
+            <button class="stop-reel-btn" id="stop-btn-2" onclick="stopReel(2)" disabled>STOP</button>
+            <div class="answer-container">
+                <button class="show-ans-btn" id="object-ans-btn" onclick="revealObjectAnswer()" disabled>答えを表示</button>
+                <div class="answer-display" id="object-answer">?</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn spin-btn" id="spin-button" onclick="spin()">スタート！</button>
+        <button class="btn stop-all-btn" id="stop-all-button" onclick="stopAll()" disabled>一括ストップ</button>
+    </div>
+
+    <script>
+        const baseDir = "./images/";
+
+        // フォルダ名の指定
+        const folders = {
+            subject: "主語カード",
+            verb: "動詞カード",
+            object: "目的語カード"
+        };
+
+        // 画像ファイル名のリスト
+        const subjectCards = [
+            "01_Children=They.png", "02_Ken_and_I=We.png", "03_My_sisters=They.png",
+            "04_My_brothers=They.png", "05_They=They.png", "06_You=You.png",
+            "07_My_parents=They.png", "08_Many_people=They.png", "09_Your_friends=They.png",
+            "10_Teachers=They.png", "11_I=I.png", "12_My_friends=They.png",
+            "13_My_grandparents=They.png", "14_We=We.png", "15_T=He.jpg",
+            "16_T=She.jpg", "17_T=She.jpg", "18_T=He.jpg", "19_T=She.jpg",
+            "20_T=She.jpg", "21_T=She.jpg", "22_T=He.jpg", "23_T=She.jpg",
+            "24_T=She.jpg", "25_T=He.jpg", "26_T=She.jpg", "27_T=He.jpg",
+            "28_T=She.jpg", "29_T=He.jpg", "30_T=She.jpg", "31_P=They.png",
+            "32_P=We.png", "33_P=It.png", "34_P=You.png", "35_P=They.png"
+        ];
+
+        const verbCards = [
+            "buy=buys.png", "carry=carries.png", "catch=catches.png", "draw=draws.png",
+            "enjoy=enjoys.png", "find=finds.png", "get=gets.png", "have=has.png",
+            "help=helps.png", "hold=holds.png", "look for=looks for.png", "made=made.png",
+            "move=moves.png", "needed=needed.png", "pass=passes.png", "play with=plays with.png",
+            "push=pushes.png", "saw=saw.png", "sell=sells.png", "sing with=sings with.png",
+            "sleep with=sleeps with.png", "touch=touches.png", "travel with=travels with.png",
+            "use=uses.png", "walk with=walks with.png", "wanted=wanted.png", "wash=washes.png"
+        ];
+
+        const objectCards = [
+            "01_T=him.jpg", "02_T=him.jpg", "03_T=him.jpg", "04_T=him.jpg", "05_T=him.jpg",
+            "06_T=him.jpg", "07_T=her.jpg", "08_T=her.jpg", "09_T=her.jpg", "10_T=her.jpg",
+            "11_T=her.jpg", "12_T=her.jpg", "13_I=me.png", "14_You=you.png", "15_We=us.png",
+            "16_P=us.png", "17_Ken_and_I.png", "18_P=you.png", "19_They=them.png", "20_Children=them.png",
+            "21_Teachers=them.png", "22_P=them.png", "23_card=it.png", "24_card=it.png", "25_card=it.png",
+            "26_card=it.png", "27_card=them.png", "28_card=them.png", "29_card=them.png", "30_card=them.png"
+        ];
+
+        let intervals = [null, null, null];
+        let isSpinning = [false, false, false];
+        let currentSubjectCard = ""; 
+        let currentVerbCard = "";
+        let currentObjectCard = "";
+        let currentSubjectPronoun = "";
+
+        function getRandomCard(cardArray) {
+            const randomIndex = Math.floor(Math.random() * cardArray.length);
+            return cardArray[randomIndex];
+        }
+
+        function startReel(index, displayId, cardArray, folderName) {
+            const display = document.getElementById(displayId);
+            
+            isSpinning[index] = true;
+            document.getElementById(`stop-btn-${index}`).disabled = false;
+
+            intervals[index] = setInterval(() => {
+                const randomCard = getRandomCard(cardArray);
+                
+                const imagePath = `${baseDir}${folderName}/${randomCard}`;
+                display.innerHTML = `<img src="${imagePath}" alt="${randomCard}">`;
+
+                if (index === 0) {
+                    currentSubjectCard = randomCard;
+                } else if (index === 1) {
+                    currentVerbCard = randomCard;
+                } else if (index === 2) {
+                    currentObjectCard = randomCard;
+                }
+            }, 80);
+        }
+
+        function stopReel(index) {
+            if (isSpinning[index]) {
+                clearInterval(intervals[index]);
+                intervals[index] = null;
+                isSpinning[index] = false;
+                document.getElementById(`stop-btn-${index}`).disabled = true;
+
+                // 主語が止まった時
+                if (index === 0) {
+                    if (currentSubjectCard && currentSubjectCard.includes('=')) {
+                        const pronounWithExt = currentSubjectCard.split('=')[1]; 
+                        currentSubjectPronoun = pronounWithExt.split('.')[0]; 
+                    } else {
+                        currentSubjectPronoun = "";
+                    }
+                    document.getElementById("subject-ans-btn").disabled = false;
+                }
+
+                // 動詞が止まった時
+                if (index === 1) {
+                    document.getElementById("verb-ans-btn").disabled = false;
+                }
+
+                // 目的語が止まった時
+                if (index === 2) {
+                    document.getElementById("object-ans-btn").disabled = false;
+                }
+
+                // 3つのリールがすべて止まったか判定
+                if (!isSpinning.some(status => status === true)) {
+                    document.getElementById("spin-button").disabled = false;
+                    document.getElementById("stop-all-button").disabled = true;
+                }
+            }
+        }
+
+        // 主語の「答えを表示」クリック時
+        function revealSubjectAnswer() {
+            document.getElementById("subject-answer").innerText = currentSubjectPronoun || "-";
+        }
+
+        // 動詞の「答えを表示」クリック時
+        function revealVerbAnswer() {
+            const verbAnswerEl = document.getElementById("verb-answer");
+            const targetPronouns = ["He", "She", "It"];
+
+            if (!currentVerbCard) {
+                verbAnswerEl.innerText = "-";
+                return;
+            }
+
+            if (currentVerbCard.includes('=')) {
+                if (targetPronouns.includes(currentSubjectPronoun)) {
+                    const verbWithExt = currentVerbCard.split('=')[1];
+                    const verbWord = verbWithExt.split('.')[0];
+                    verbAnswerEl.innerText = verbWord;
+                } else {
+                    const verbWord = currentVerbCard.split('=')[0];
+                    verbAnswerEl.innerText = verbWord;
+                }
+            } else {
+                const verbWord = currentVerbCard.split('.')[0];
+                verbAnswerEl.innerText = verbWord;
+            }
+        }
+
+        // 目的語の「答えを表示」クリック時
+        function revealObjectAnswer() {
+            const objectAnswerEl = document.getElementById("object-answer");
+            if (!currentObjectCard) {
+                objectAnswerEl.innerText = "-";
+                return;
+            }
+
+            if (currentObjectCard.includes('=')) {
+                const answerWithExt = currentObjectCard.split('=')[1];
+                const answerWord = answerWithExt.split('.')[0];
+                objectAnswerEl.innerText = answerWord;
+            } else {
+                objectAnswerEl.innerText = "-";
+            }
+        }
+
+        function spin() {
+            document.getElementById("spin-button").disabled = true;
+            document.getElementById("stop-all-button").disabled = false;
+
+            // 保持データ・ボタン・表示のリセット
+            currentSubjectCard = "";
+            currentVerbCard = "";
+            currentObjectCard = "";
+            currentSubjectPronoun = "";
+            
+            document.getElementById("subject-ans-btn").disabled = true;
+            document.getElementById("verb-ans-btn").disabled = true;
+            document.getElementById("object-ans-btn").disabled = true;
+
+            document.getElementById("subject-answer").innerText = "?";
+            document.getElementById("verb-answer").innerText = "?";
+            document.getElementById("object-answer").innerText = "?";
+
+            startReel(0, "subject-display", subjectCards, folders.subject);
+            startReel(1, "verb-display", verbCards, folders.verb);
+            startReel(2, "object-display", objectCards, folders.object);
+        }
+
+        function stopAll() {
+            stopReel(0);
+            stopReel(1);
+            stopReel(2);
+        }
+    </script>
+</body>
+</html>
